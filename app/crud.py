@@ -90,3 +90,57 @@ def get_courses_taught_by_admin(db: Session, admin_id: int):
 
 def get_available_courses(db: Session):
     return db.query(func.count(models.Course.id)).scalar()
+
+
+# --- SESSIONS ---
+def create_session(db: Session, session: schemas.SessionCreate):
+    db_session = models.Session(
+        course_id=session.course_id,
+        week=session.week,
+        contents=session.contents
+    )
+    db.add(db_session)
+    db.commit()
+    db.refresh(db_session)
+    return db_session
+
+def get_sessions_by_course(db: Session, course_id: int):
+    return db.query(models.Session).filter(models.Session.course_id == course_id).all()
+
+
+# --- QUIZZES ---
+def create_quiz(db: Session, quiz: schemas.QuizCreate):
+    db_quiz = models.Quiz(
+        session_id=quiz.session_id,
+        question=quiz.question,
+        options=quiz.options,
+        correct_answer=quiz.correct_answer
+    )
+    db.add(db_quiz)
+    db.commit()
+    db.refresh(db_quiz)
+    return db_quiz
+
+def get_quizzes_by_session(db: Session, session_id: int):
+    return db.query(models.Quiz).filter(models.Quiz.session_id == session_id).all()
+
+
+# --- USER PROGRESS ---
+def save_progress(db: Session, progress: schemas.UserProgressCreate):
+    db_progress = db.query(models.UserProgress).filter(
+        models.UserProgress.user_id == progress.user_id,
+        models.UserProgress.course_id == progress.course_id,
+        models.UserProgress.session_id == progress.session_id
+    ).first()
+
+    if db_progress:
+        db_progress.quiz_score = progress.quiz_score
+        db_progress.assessment_text = progress.assessment_text
+        db_progress.completed = progress.completed
+    else:
+        db_progress = models.UserProgress(**progress.dict())
+        db.add(db_progress)
+
+    db.commit()
+    db.refresh(db_progress)
+    return db_progress

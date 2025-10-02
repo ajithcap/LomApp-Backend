@@ -154,6 +154,32 @@ def get_courses(db: Session = Depends(get_db)):
 def create_course(course: schemas.CourseCreate, db: Session = Depends(get_db)):
     return crud.create_course(db, course)
 
+# ------------------ SESSIONS ------------------ #
+@app.post("/sessions/")
+def create_session(session: schemas.SessionCreate, db: Session = Depends(get_db)):
+    return crud.create_session(db, session)
+
+@app.get("/courses/{course_id}/sessions/")
+def get_sessions(course_id: int, db: Session = Depends(get_db)):
+    return crud.get_sessions_by_course(db, course_id)
+
+
+# ------------------ QUIZZES ------------------ #
+@app.post("/quizzes/")
+def create_quiz(quiz: schemas.QuizCreate, db: Session = Depends(get_db)):
+    return crud.create_quiz(db, quiz)
+
+@app.get("/sessions/{session_id}/quizzes/")
+def get_quizzes(session_id: int, db: Session = Depends(get_db)):
+    return crud.get_quizzes_by_session(db, session_id)
+
+
+# ------------------ USER PROGRESS ------------------ #
+@app.post("/progress/")
+def save_user_progress(progress: schemas.UserProgressCreate, db: Session = Depends(get_db)):
+    return crud.save_progress(db, progress)
+
+
 # ------------------ START SERVER ------------------ #
 if __name__ == "__main__":
     import uvicorn

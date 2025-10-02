@@ -1,5 +1,6 @@
 # app/models.py
-from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime, Text, Boolean
+from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime, Text, Boolean, JSON
+from sqlalchemy.orm import relationship
 from .database import Base
 from datetime import datetime
 
@@ -50,3 +51,41 @@ class Enrollment(Base):
     study_mode = Column(String, nullable=True)
     referral = Column(String, nullable=True)
     terms = Column(Boolean, default=False)   # ✅ proper boolean
+    
+
+class Session(Base):
+    __tablename__ = "sessions"
+    id = Column(Integer, primary_key=True, index=True)
+    course_id = Column(Integer, ForeignKey("courses.id"))
+    week = Column(Integer, nullable=False)
+    contents = Column(JSON, nullable=True)  # store video/text/code blocks
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    course = relationship("Course", backref="sessions")
+
+
+class Quiz(Base):
+    __tablename__ = "quizzes"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("sessions.id"))
+    question = Column(Text, nullable=False)
+    options = Column(JSON, nullable=False)   # list of choices
+    correct_answer = Column(String, nullable=False)
+
+    session = relationship("Session", backref="quizzes")
+
+
+class UserProgress(Base):
+    __tablename__ = "user_progress"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    course_id = Column(Integer, ForeignKey("courses.id"))
+    session_id = Column(Integer, ForeignKey("sessions.id"))
+    quiz_score = Column(Integer, nullable=True)
+    assessment_text = Column(Text, nullable=True)
+    completed = Column(Boolean, default=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", backref="progress")
+    course = relationship("Course", backref="progress")
+    session = relationship("Session", backref="progress")
