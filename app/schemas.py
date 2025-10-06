@@ -1,60 +1,94 @@
-# app/schemas.py
-from pydantic import BaseModel
-from datetime import date, datetime
-from typing import Optional, List, Optional, Any
+# filename: app/schemas.py
 
+from pydantic import BaseModel, EmailStr
+from datetime import datetime, date
+from typing import Optional, List
+
+# ====================================================================
+# --- RESPONSE SCHEMAS (for FastAPI response_model) ---
+# ====================================================================
+
+# --- LOGIN/REGISTRATION RESPONSES ---
+class UserDetail(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    contact_number: Optional[str] = None
+    role: str  # 'student' or 'admin'
+
+    model_config = {"from_attributes": True}  # Pydantic V2 replacement for orm_mode
+
+class RegistrationResponse(BaseModel):
+    message: str
+    user_id: Optional[int] = None
+    admin_id: Optional[int] = None
+
+class LoginResponse(BaseModel):
+    message: str
+    user: UserDetail
+
+# --- ENROLLMENT RESPONSES ---
+class EnrollmentResponse(BaseModel):
+    message: str
+    enrollment_id: int
+
+class EnrollmentCheckResponse(BaseModel):
+    enrolled: bool
+
+# --- DASHBOARD METRICS ---
+class DashboardMetrics(BaseModel):
+    total_leads: int
+    overall_enrolled: int
+    courses_taken: List[int] = []
+    available_courses: List[int] = []
+
+
+# ====================================================================
+# --- USER / ADMIN SCHEMAS (CRUD) ---
+# ====================================================================
 
 # User schemas
 class UserBase(BaseModel):
     name: str
-    email: str
+    email: EmailStr
 
 class UserCreate(UserBase):
     password: str
-    contact_number: str 
+    contact_number: Optional[str] = None
 
 class UserLogin(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
-class User(BaseModel):
+class User(UserBase):
     id: int
-    name: str
-    email: str
-
-    class Config:
-        from_attributes = True
-
-# Enrollment schema
-class EnrollmentCreate(BaseModel):
-    user_id: int
-    course_id: int
-    first_name: str
-    last_name: str
-    dob: date
     contact_number: Optional[str] = None
-    address: Optional[str] = None
+
+    model_config = {"from_attributes": True}
 
 # Admin schemas
 class AdminBase(BaseModel):
     name: str
-    email: str
+    email: EmailStr
 
 class AdminCreate(AdminBase):
     password: str
-    contact_number: str
+    contact_number: Optional[str] = None
 
 class AdminLogin(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
 class Admin(AdminBase):
     id: int
+    contact_number: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
-# Course schemas
+# ====================================================================
+# --- COURSE / ENROLLMENT SCHEMAS (CRUD) ---
+# ====================================================================
+
 class CourseBase(BaseModel):
     title: str
     description: Optional[str] = None
@@ -68,45 +102,68 @@ class Course(CourseBase):
     created_at: Optional[datetime] = None
     admin_id: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
+class EnrollmentCreate(BaseModel):
+    user_id: int
+    course_id: int
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    dob: Optional[date] = None
+    contact_number: Optional[str] = None
+    address: Optional[str] = None
+    gender: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    prior_experience: Optional[str] = None
+    preferred_batch: Optional[str] = None
+    study_mode: Optional[str] = None
+    referral: Optional[str] = None
+    terms: Optional[bool] = False
 
-# --- SESSION ---
+# ====================================================================
+# --- COURSE CONTENT SCHEMAS (SESSIONS, QUIZZES, ASSESSMENTS) ---
+# ====================================================================
+
+class SessionContents(BaseModel):
+    topics: Optional[List[str]] = []
+    quiz_id: Optional[int] = None
+    assessment_id: Optional[int] = None
+
 class SessionBase(BaseModel):
     course_id: int
     week: int
-    contents: Optional[Any] = None   # JSON (video, text, code blocks)
+    contents: Optional[List[SessionContents]] = []
 
 class SessionCreate(SessionBase):
     pass
 
-class Session(SessionBase):
+class SessionOut(SessionBase):
     id: int
     created_at: Optional[datetime]
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
-
-# --- QUIZ ---
+# Quiz schemas
 class QuizBase(BaseModel):
     session_id: int
-    question: str
-    options: List[str]
+    question_text: str
+    type: str = "multiple_choice"  # 'multiple_choice' or 'free_response'
+    options: Optional[List[str]] = []  # list of options for multiple choice
     correct_answer: str
 
 class QuizCreate(QuizBase):
     pass
 
-class Quiz(QuizBase):
+class QuizOut(QuizBase):
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}  
 
 
-# --- PROGRESS ---
+# ====================================================================
+# --- USER PROGRESS ---
+# ====================================================================
+
 class UserProgressBase(BaseModel):
     user_id: int
     course_id: int
@@ -122,5 +179,4 @@ class UserProgress(UserProgressBase):
     id: int
     updated_at: Optional[datetime]
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
